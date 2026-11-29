@@ -36,11 +36,13 @@ import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.ViewList
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -51,6 +53,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -77,6 +80,7 @@ import androidx.compose.ui.unit.sp
 import com.lienzo.palette.data.ColorRepository
 import com.lienzo.palette.data.FormatText
 import com.lienzo.palette.data.PaletteColor
+import com.lienzo.palette.util.findActivity
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -100,6 +104,9 @@ fun HomeScreen(onAdd: () -> Unit, onOpenColor: (String) -> Unit) {
     var aboutDialog by remember { mutableStateOf(false) }
     var animDialog by remember { mutableStateOf(false) }
     var animSpeed by rememberSaveable { mutableFloatStateOf(prefs.getFloat("animSpeed", 1f)) }
+    var refreshDialog by remember { mutableStateOf(false) }
+    var highRefresh by rememberSaveable { mutableStateOf(prefs.getBoolean("highRefresh", true)) }
+    var refreshInfo by remember { mutableStateOf<com.lienzo.palette.util.RefreshRateCompat.DisplayInfo?>(null) }
 
     fun persistView() {
         prefs.edit().putBoolean("tileView", tileView).putInt("columns", columns).putInt("rows", rows).apply()
@@ -154,6 +161,17 @@ fun HomeScreen(onAdd: () -> Unit, onOpenColor: (String) -> Unit) {
                             text = { Text("动画速率") },
                             leadingIcon = { Icon(Icons.Default.Speed, null) },
                             onClick = { menuOpen = false; animDialog = true }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("显示刷新率") },
+                            leadingIcon = { Icon(Icons.Default.Refresh, null) },
+                            onClick = {
+                                menuOpen = false
+                                refreshInfo = ctx.findActivity()?.let {
+                                    com.lienzo.palette.util.RefreshRateCompat.info(it)
+                                }
+                                refreshDialog = true
+                            }
                         )
                         DropdownMenuItem(
                             text = { Text("关于 Lienzo") },
@@ -318,13 +336,107 @@ fun HomeScreen(onAdd: () -> Unit, onOpenColor: (String) -> Unit) {
         )
     }
 
+    if (refreshDialog) {
+        val info = refreshInfo
+        var measuredFps by remember { mutableStateOf<Float?>(null) }
+        val meter = remember { com.lienzo.palette.util.FrameRateMeter() }
+        androidx.compose.runtime.DisposableEffect(Unit) {
+            meter.start { measuredFps = it }
+            onDispose { meter.stop() }
+        }
+        AlertDialog(
+            onDismissRequest = { refreshDialog = false },
+            title = { Text("显示刷新率") },
+            text = {
+                Column {
+                    info?.let {
+                        Text(
+                            "屏幕最高支持 ${"%.0f".format(it.maxHz)} Hz · 共 ${it.modeCount} 个显示模式",
+                            fontSize = 13.sp
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            "当前请求：${it.appliedHz?.let { hz -> "%.0f Hz".format(hz) } ?: "未锁定（可能被系统限制在 60Hz）"}",
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(10.dp))
+                    }
+                    // 实测帧率（持续动画保证有帧产生，读数才准）
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Column {
+                            Text(
+                                measuredFps?.let { "实测 ${"%.0f".format(it)} fps" } ?: "正在测量…",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                "连续 VSync 帧率（界面有动画时读数才准）",
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("锁定最高刷新率", fontSize = 14.sp)
+                            Text(
+                                "向系统声明本窗口按高帧率渲染",
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = highRefresh,
+                            onCheckedChange = { on ->
+                                highRefresh = on
+                                com.lienzo.palette.UiSettings.highRefresh = on
+                                prefs.edit().putBoolean("highRefresh", on).apply()
+                                val act = ctx.findActivity()
+                                if (act != null) {
+                                    if (on) com.lienzo.palette.util.RefreshRateCompat.apply(act, null)
+                                    else com.lienzo.palette.util.RefreshRateCompat.reset(act)
+                                    refreshInfo = com.lienzo.palette.util.RefreshRateCompat.info(act)
+                                }
+                            }
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        "提示：部分厂商系统（MIUI/HyperOS、ColorOS、OriginOS 等）会限制第三方应用帧率，" +
+                            "若实测仍为 60fps，请在系统设置中将 Lienzo 加入“高刷新率应用”白名单，" +
+                            "或关闭“智能切换刷新率 / 省电模式”。",
+                        fontSize = 11.sp,
+                        lineHeight = 15.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    ctx.findActivity()?.let {
+                        com.lienzo.palette.util.RefreshRateCompat.apply(it, null)
+                        refreshInfo = com.lienzo.palette.util.RefreshRateCompat.info(it)
+                    }
+                }) { Text("重新应用") }
+            },
+            dismissButton = { TextButton(onClick = { refreshDialog = false }) { Text("关闭") } }
+        )
+    }
+
     if (aboutDialog) {
         AlertDialog(
             onDismissRequest = { aboutDialog = false },
             title = { Text("Lienzo") },
             text = {
                 Column {
-                    Text("调色盘 · 版本 build2", fontSize = 14.sp)
+                    Text("调色盘 · 版本 build4", fontSize = 14.sp)
                     Spacer(Modifier.height(6.dp))
                     Text("发布者 / 开发者：Yipinware", fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)

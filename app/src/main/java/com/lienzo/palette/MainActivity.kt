@@ -43,11 +43,14 @@ import com.lienzo.palette.ui.detail.DetailScreen
 import com.lienzo.palette.ui.home.HomeScreen
 import com.lienzo.palette.ui.theme.LienzoTheme
 import com.lienzo.palette.ui.theme.RhineBlue
+import com.lienzo.palette.util.RefreshRateCompat
 import kotlinx.coroutines.delay
 
-/** 全局 UI 设置：动画速率（0.5x–2x），导航转场时长按此缩放 */
+/** 全局 UI 设置：动画速率（0.5x–2x）与高刷新率锁定 */
 object UiSettings {
     var animSpeed by mutableStateOf(1f)
+    /** 是否请求锁定屏幕最高刷新率 */
+    var highRefresh by mutableStateOf(true)
 }
 
 class MainActivity : ComponentActivity() {
@@ -58,12 +61,33 @@ class MainActivity : ComponentActivity() {
         setTheme(R.style.Theme_Lienzo)
         enableEdgeToEdge()
         ColorRepository.load(this)
-        UiSettings.animSpeed = getSharedPreferences("lienzo_ui", 0).getFloat("animSpeed", 1f)
+        val prefs = getSharedPreferences("lienzo_ui", 0)
+        UiSettings.animSpeed = prefs.getFloat("animSpeed", 1f)
+        UiSettings.highRefresh = prefs.getBoolean("highRefresh", true)
         setContent {
             LienzoTheme {
                 AppRoot()
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // 每次回到前台重新声明帧率：OEM 省电策略会在切后台/锁屏后把窗口降回 60Hz
+        applyRefreshRateLock()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) applyRefreshRateLock()
+    }
+
+    fun applyRefreshRateLock(targetHz: Float? = null) {
+        if (!UiSettings.highRefresh) {
+            RefreshRateCompat.reset(this)
+            return
+        }
+        RefreshRateCompat.apply(this, targetHz)
     }
 }
 
