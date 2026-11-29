@@ -12,3 +12,4 @@ app/build
 *.apk
 *.keystore
 *.jks
+icon-src/preview_*.png

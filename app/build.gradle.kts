@@ -13,8 +13,8 @@ android {
         applicationId = "com.lienzo.palette"
         minSdk = 26
         targetSdk = 34
-        versionCode = 4
-        versionName = "build4"
+        versionCode = 8
+        versionName = "build8"
     }
 
     buildTypes {

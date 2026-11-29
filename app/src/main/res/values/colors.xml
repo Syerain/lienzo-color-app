@@ -1,4 +1,6 @@
 <resources>
     <color name="rhine_blue">#16369F</color>
     <color name="launcher_bg">#FF16369F</color>
+    <!-- 自适应图标底色：与设计稿一致的米白 -->
+    <color name="ic_launcher_background">#F6F4EF</color>
 </resources>

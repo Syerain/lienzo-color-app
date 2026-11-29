@@ -1,0 +1,57 @@
+# Release Notes
+
+## build8 — Icon & layout polish
+
+### New app icon
+- Replaced the provisional "Ln" vector wordmark with the final serif **L** mark: black serif letterform on a warm
+  off-white ground with a small red accent square.
+- Shipped as a proper **adaptive icon** (background / foreground / monochrome layers) in all five density buckets,
+  so it renders correctly under circular, squircle and rounded-rect launcher masks.
+- Added a **monochrome layer** for Android 13+ themed icons.
+- Legacy `ic_launcher.png` / `ic_launcher_round.png` bitmaps are still generated as a fallback.
+- Icon assets are reproducible: `icon-src/make_icons.py` derives every layer from the master artwork.
+
+### Collapsible layout controls
+- The column/row sliders in tile mode are now behind a collapsible header bar
+  (`⚙ Layout  2 columns × 2 rows  ⌄`), animated with `AnimatedVisibility`.
+- The expanded/collapsed state is remembered across launches.
+
+## build7 — Appearance settings
+
+### Color-filled list rows are now optional
+- "Use the color as the list row background" moved from a fixed behavior into **⋮ → Appearance**.
+- Enabled (default): the whole row is painted with the swatch color and text/icons automatically switch to
+  whichever of black or white has the higher WCAG contrast ratio.
+- Disabled: rows fall back to the standard card surface with a color swatch on the left.
+
+### Typography & density
+- Color names are rendered in a **serif** face, matching the wordmark's editorial tone.
+- In tile mode, numeric previews (hex on the swatch, RGB line under the name) are hidden at
+  **4+ columns** so narrow tiles stay legible.
+
+## build4 — High refresh rate support
+
+### Display refresh-rate lock
+- The app now explicitly claims the best display mode for its window instead of relying on the system default,
+  which is what kept it pinned at 60 Hz on OEM builds that gate third-party apps.
+- Implementation: picks the highest-refresh-rate `Display.Mode` that matches the current resolution (avoiding a
+  resolution/DPR change), then declares it through `preferredDisplayModeId` + `preferredRefreshRate`, plus the
+  Android 15 touch-boost / power-savings hints when available.
+- The claim is re-applied on `onResume` and on window focus, because aggressive battery policies drop the window
+  back to 60 Hz after backgrounding or screen-off.
+
+### Live FPS meter
+- **⋮ → Display refresh rate** shows the panel's peak rate, the number of display modes, the rate currently
+  requested, and a **measured FPS** readout sampled from `Choreographer` VSync callbacks.
+- The meter makes it verifiable whether high refresh is actually active, and the dialog explains the
+  OEM whitelist / "adaptive refresh rate" switches to check when it is not.
+- Toggleable per user preference, persisted across launches.
+
+## Fixed along the way
+
+- **Blue flash during navigation**: the activity used to keep the splash window background for its whole lifetime,
+  so every transition exposed a Rhine-blue backdrop. The theme is now switched to the neutral surface theme in
+  `onCreate`, while the cold-start first frame still shows Rhine blue.
+- **Animation speed control**: navigation transitions are scaled by a 0.5×–2.0× user setting.
+- **Theme**: UI highlight colors now follow the system (Material You dynamic color on Android 12+); the splash
+  screen intentionally keeps its fixed Rhine blue.

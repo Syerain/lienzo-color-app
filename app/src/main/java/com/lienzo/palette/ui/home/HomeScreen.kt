@@ -4,6 +4,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
@@ -30,14 +31,18 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.ViewList
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -73,6 +78,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -107,6 +113,11 @@ fun HomeScreen(onAdd: () -> Unit, onOpenColor: (String) -> Unit) {
     var refreshDialog by remember { mutableStateOf(false) }
     var highRefresh by rememberSaveable { mutableStateOf(prefs.getBoolean("highRefresh", true)) }
     var refreshInfo by remember { mutableStateOf<com.lienzo.palette.util.RefreshRateCompat.DisplayInfo?>(null) }
+    var lookDialog by remember { mutableStateOf(false) }
+    // 列表条目是否用颜色本身作为背景（可选项，默认开启）
+    var listColorFill by rememberSaveable { mutableStateOf(prefs.getBoolean("listColorFill", true)) }
+    // 磁贴模式下的布局设置面板是否展开
+    var layoutOpen by rememberSaveable { mutableStateOf(prefs.getBoolean("layoutOpen", true)) }
 
     fun persistView() {
         prefs.edit().putBoolean("tileView", tileView).putInt("columns", columns).putInt("rows", rows).apply()
@@ -158,6 +169,11 @@ fun HomeScreen(onAdd: () -> Unit, onOpenColor: (String) -> Unit) {
                             onClick = { menuOpen = false; exportFile.launch("lienzo-palette.json") }
                         )
                         DropdownMenuItem(
+                            text = { Text("外观") },
+                            leadingIcon = { Icon(Icons.Default.Palette, null) },
+                            onClick = { menuOpen = false; lookDialog = true }
+                        )
+                        DropdownMenuItem(
                             text = { Text("动画速率") },
                             leadingIcon = { Icon(Icons.Default.Speed, null) },
                             onClick = { menuOpen = false; animDialog = true }
@@ -199,6 +215,7 @@ fun HomeScreen(onAdd: () -> Unit, onOpenColor: (String) -> Unit) {
                     items(colors, key = { it.id }) { c ->
                         ColorCard(
                             color = c,
+                            fillColor = listColorFill,
                             onClick = { onOpenColor(c.id) },
                             onLongClick = {
                                 clipboard.setText(AnnotatedString(FormatText.all(c)))
@@ -211,38 +228,85 @@ fun HomeScreen(onAdd: () -> Unit, onOpenColor: (String) -> Unit) {
                 }
             } else {
                 Column {
-                    // 行 / 列滑条
+                    // 布局设置：可折叠收起
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 2.dp),
+                            .clickable {
+                                layoutOpen = !layoutOpen
+                                prefs.edit().putBoolean("layoutOpen", layoutOpen).apply()
+                            }
+                            .padding(start = 16.dp, end = 8.dp, top = 2.dp, bottom = 2.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("列", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Slider(
-                            value = columns.toFloat(),
-                            onValueChange = { columns = it.toInt(); persistView() },
-                            valueRange = 1f..5f,
-                            steps = 3,
-                            modifier = Modifier.weight(1f)
+                        Icon(
+                            Icons.Default.Tune,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Text("$columns", fontSize = 12.sp, modifier = Modifier.width(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            "布局",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            "  $columns 列 × $rows 行",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
+                        )
+                        Spacer(Modifier.weight(1f))
+                        IconButton(
+                            onClick = {
+                                layoutOpen = !layoutOpen
+                                prefs.edit().putBoolean("layoutOpen", layoutOpen).apply()
+                            },
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Icon(
+                                if (layoutOpen) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                contentDescription = if (layoutOpen) "收起布局设置" else "展开布局设置",
+                                modifier = Modifier.size(20.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("行", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Slider(
-                            value = rows.toFloat(),
-                            onValueChange = { rows = it.toInt(); persistView() },
-                            valueRange = 1f..4f,
-                            steps = 2,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Text("$rows", fontSize = 12.sp, modifier = Modifier.width(18.dp))
+                    androidx.compose.animation.AnimatedVisibility(visible = layoutOpen) {
+                        Column {
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("列", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Slider(
+                                    value = columns.toFloat(),
+                                    onValueChange = { columns = it.toInt(); persistView() },
+                                    valueRange = 1f..5f,
+                                    steps = 3,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Text("$columns", fontSize = 12.sp, modifier = Modifier.width(18.dp))
+                            }
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("行", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Slider(
+                                    value = rows.toFloat(),
+                                    onValueChange = { rows = it.toInt(); persistView() },
+                                    valueRange = 1f..4f,
+                                    steps = 2,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Text("$rows", fontSize = 12.sp, modifier = Modifier.width(18.dp))
+                            }
+                        }
                     }
                     LazyVerticalStaggeredGrid(
                         columns = StaggeredGridCells.Fixed(columns),
@@ -255,6 +319,7 @@ fun HomeScreen(onAdd: () -> Unit, onOpenColor: (String) -> Unit) {
                             ColorTile(
                                 color = c,
                                 rowUnits = rows,
+                                compact = columns >= 4,
                                 onClick = { onOpenColor(c.id) },
                                 onLongClick = {
                                     clipboard.setText(AnnotatedString(FormatText.all(c)))
@@ -299,6 +364,36 @@ fun HomeScreen(onAdd: () -> Unit, onOpenColor: (String) -> Unit) {
                 ) { Text("导入") }
             },
             dismissButton = { TextButton(onClick = { urlDialog = false }) { Text("取消") } }
+        )
+    }
+
+    if (lookDialog) {
+        AlertDialog(
+            onDismissRequest = { lookDialog = false },
+            title = { Text("外观") },
+            text = {
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("列表条目使用颜色作为背景", fontSize = 14.sp)
+                            Text(
+                                "开启：整条背景为该颜色，文字自动取黑/白高对比色；关闭：使用常规卡片底色",
+                                fontSize = 11.sp,
+                                lineHeight = 15.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = listColorFill,
+                            onCheckedChange = {
+                                listColorFill = it
+                                prefs.edit().putBoolean("listColorFill", it).apply()
+                            }
+                        )
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { lookDialog = false }) { Text("完成") } }
         )
     }
 
@@ -436,9 +531,9 @@ fun HomeScreen(onAdd: () -> Unit, onOpenColor: (String) -> Unit) {
             title = { Text("Lienzo") },
             text = {
                 Column {
-                    Text("调色盘 · 版本 build4", fontSize = 14.sp)
+                    Text("调色盘 · 版本 build8", fontSize = 14.sp)
                     Spacer(Modifier.height(6.dp))
-                    Text("发布者 / 开发者：Yipinware", fontSize = 13.sp,
+                    Text("发布者 / 开发者：github.com/Syerain", fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(6.dp))
                     Text("Kotlin + Jetpack Compose · Material 3", fontSize = 12.sp,
@@ -471,6 +566,7 @@ fun HomeScreen(onAdd: () -> Unit, onOpenColor: (String) -> Unit) {
 @Composable
 private fun ColorCard(
     color: PaletteColor,
+    fillColor: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onRename: () -> Unit,
@@ -478,9 +574,16 @@ private fun ColorCard(
 ) {
     val ctx = LocalContext.current
     val clipboard = LocalClipboardManager.current
+    val swatch = parse(color.hex)
+    // 填充模式：底色即该颜色，文字取黑/白中对比度更高者（WCAG）
+    val fg = if (fillColor) readableOn(color.spec) else MaterialTheme.colorScheme.onSurface
+    val bg = if (fillColor) swatch else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+    val secondary = if (fillColor) fg.copy(alpha = 0.9f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val tertiary = if (fillColor) fg.copy(alpha = 0.65f) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+
     Card(
         shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+        colors = CardDefaults.cardColors(containerColor = bg),
         modifier = Modifier
             .fillMaxWidth()
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
@@ -489,25 +592,39 @@ private fun ColorCard(
             Box(
                 Modifier
                     .size(52.dp)
-                    .background(parse(color.hex), CircleShape)
+                    .background(if (fillColor) fg.copy(alpha = 0.14f) else swatch, CircleShape)
             )
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(color.name, fontWeight = FontWeight.Medium, fontSize = 16.sp)
+                Text(
+                    color.name,
+                    fontFamily = FontFamily.Serif,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 17.sp,
+                    color = fg,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
                 Spacer(Modifier.height(2.dp))
-                Text(color.hex, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(color.hex, fontSize = 13.sp, color = secondary)
                 Text(
                     "长按复制全部定义 · 点击查看详情",
                     fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                    color = tertiary
                 )
             }
-            IconButton(onClick = onRename) { Icon(Icons.Default.Edit, "重命名", Modifier.size(18.dp)) }
-            IconButton(onClick = onDelete) { Icon(Icons.Default.Delete, "删除", Modifier.size(18.dp)) }
+            IconButton(onClick = onRename) {
+                Icon(Icons.Default.Edit, "重命名", Modifier.size(18.dp), tint = fg.copy(alpha = 0.85f))
+            }
+            IconButton(onClick = onDelete) {
+                Icon(Icons.Default.Delete, "删除", Modifier.size(18.dp), tint = fg.copy(alpha = 0.85f))
+            }
             IconButton(onClick = {
                 clipboard.setText(AnnotatedString(color.hex))
                 Toast.makeText(ctx, "已复制 ${color.hex}", Toast.LENGTH_SHORT).show()
-            }) { Icon(Icons.Default.ContentCopy, "复制 HEX", Modifier.size(18.dp)) }
+            }) {
+                Icon(Icons.Default.ContentCopy, "复制 HEX", Modifier.size(18.dp), tint = fg.copy(alpha = 0.85f))
+            }
         }
     }
 }
@@ -515,22 +632,30 @@ private fun ColorCard(
 internal fun parse(hex: String): Color =
     Color(android.graphics.Color.parseColor(hex))
 
+/** 在该色背景上最易读的文字色：黑或白中对比度更高者 */
+private fun readableOn(spec: com.lienzo.palette.data.ColorMath.Spec): Color {
+    val lum = com.lienzo.palette.data.ColorMath.relativeLuminance(spec.rgb)
+    val whiteContrast = 1.05 / (lum + 0.05)
+    val blackContrast = (lum + 0.05) / 0.05
+    return if (whiteContrast >= blackContrast) Color.White else Color(0xFF111111)
+}
+
 /** 交错磁贴：高度随“行”滑条与颜色属性变化，形成瀑布效果 */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ColorTile(
     color: PaletteColor,
     rowUnits: Int,
+    compact: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
-    val ctx = LocalContext.current
-    val clipboard = LocalClipboardManager.current
     val spec = color.spec
     // 瀑布错落：以 HSV 亮度/饱和度派生高度差，颜色不同 → 磁贴高低不同
     val stagger = ((spec.hsv.v * 0.24 + spec.hsl.s * 0.12) / 100 * 3).toInt() // 0..3
     val swatchH = (72 + rowUnits * 28 + stagger * 14).dp
-    val onTile = if (spec.hsv.v < 55.0) Color.White else Color(0xFF1A1A1A)
+    val onTile = readableOn(spec)
+    val nameColor = MaterialTheme.colorScheme.onSurface
 
     Card(
         shape = RoundedCornerShape(14.dp),
@@ -547,29 +672,36 @@ private fun ColorTile(
                     .background(parse(color.hex)),
                 contentAlignment = Alignment.TopEnd
             ) {
-                Text(
-                    color.hex,
-                    color = onTile.copy(alpha = 0.85f),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.padding(8.dp)
-                )
+                // 列数 ≥ 4 时磁贴过窄，不再显示 HEX 数值预览
+                if (!compact) {
+                    Text(
+                        color.hex,
+                        color = onTile.copy(alpha = 0.85f),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(8.dp)
+                    )
+                }
             }
             Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
                 Text(
                     color.name,
-                    fontSize = 14.sp,
+                    fontFamily = FontFamily.Serif,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.Medium,
+                    color = nameColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Text(
-                    "RGB ${spec.rgb.r}, ${spec.rgb.g}, ${spec.rgb.b}",
-                    fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                if (!compact) {
+                    Text(
+                        "RGB ${spec.rgb.r}, ${spec.rgb.g}, ${spec.rgb.b}",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }
