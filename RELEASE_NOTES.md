@@ -1,5 +1,16 @@
 # Release Notes
 
+## dev10 — New application ID and version scheme
+
+- Application ID and Kotlin namespace changed from `com.lienzo.palette` to **`cc.moonlink.lienzo`**; the whole
+  source tree was moved accordingly, together with the ProGuard keep rule.
+- Version metadata now follows the dev convention: `versionCode` equals the magic number (10) and `versionName`
+  is `dev10`.
+- Installing this build does not upgrade the previous package: uninstall the old one first, since local palette
+  data lives in the old package's private storage.
+- Build tooling note: the project now resolves the Android SDK at `Q:\android-sdk` and Gradle 8.9 at
+  `Q:\Gradle\8.9` (both configurable through `local.properties`).
+
 ## build9 — Typography reset & gamut hints
 
 ### Sans-serif item names
