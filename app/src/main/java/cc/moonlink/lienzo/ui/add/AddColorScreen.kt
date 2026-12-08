@@ -1,4 +1,4 @@
-package com.lienzo.palette.ui.add
+package cc.moonlink.lienzo.ui.add
 
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -43,9 +43,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.lienzo.palette.data.ColorMath
-import com.lienzo.palette.data.ColorRepository
-import com.lienzo.palette.data.FormatDescriptions
+import cc.moonlink.lienzo.data.ColorMath
+import cc.moonlink.lienzo.data.ColorRepository
+import cc.moonlink.lienzo.data.FormatDescriptions
 import kotlinx.coroutines.launch
 
 private enum class Mode(val label: String, val hint: String) {
@@ -69,6 +69,10 @@ fun AddColorScreen(onBack: () -> Unit, onSaved: () -> Unit) {
 
     val parsed: ColorMath.Rgb? = parseInput(mode, input)
     val spec = parsed?.let { ColorMath.specOf(it) }
+    // 输入源是否超出了 sRGB 色域（LAB / NCS 等宽色域输入可能被裁剪）
+    val gamutNote: String? = if (parsed != null) {
+        cc.moonlink.lienzo.data.GamutCheck.clippingNote(mode.name, needsClipping(mode, input))
+    } else null
 
     Scaffold(
         topBar = {
@@ -125,15 +129,24 @@ fun AddColorScreen(onBack: () -> Unit, onSaved: () -> Unit) {
                         )
                 )
                 Spacer(Modifier.width(14.dp))
-                Column {
+                Column(Modifier.weight(1f)) {
                     Text(spec?.hex ?: "—", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
                     spec?.let {
                         Text(
-                            com.lienzo.palette.data.FormatText.rgb(
+                            cc.moonlink.lienzo.data.FormatText.rgb(
                                 PaletteColorOf(spec)
                             ),
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    gamutNote?.let {
+                        Spacer(Modifier.height(3.dp))
+                        Text(
+                            "◦ $it",
+                            fontSize = 10.sp,
+                            lineHeight = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
                         )
                     }
                 }
@@ -151,8 +164,14 @@ fun AddColorScreen(onBack: () -> Unit, onSaved: () -> Unit) {
                 enabled = parsed != null,
                 onClick = {
                     scope.launch {
-                        ColorRepository.add(ctx, name.trim().ifBlank { spec!!.hex }, spec!!.hex)
-                        Toast.makeText(ctx, "已添加 ${spec!!.hex}", Toast.LENGTH_SHORT).show()
+                        val s = spec ?: return@launch
+                        ColorRepository.add(
+                            ctx,
+                            name.trim().ifBlank { s.hex },
+                            s.hex,
+                            note = gamutNote
+                        )
+                        Toast.makeText(ctx, "已添加 ${s.hex}", Toast.LENGTH_SHORT).show()
                         onSaved()
                     }
                 },
@@ -165,8 +184,8 @@ fun AddColorScreen(onBack: () -> Unit, onSaved: () -> Unit) {
 private fun parseHex(hex: String): Color = Color(android.graphics.Color.parseColor(hex))
 
 /** 便捷：从 spec 构造一个临时 PaletteColor 以复用 FormatText */
-private fun PaletteColorOf(spec: ColorMath.Spec): com.lienzo.palette.data.PaletteColor =
-    com.lienzo.palette.data.PaletteColor(name = "", hex = spec.hex)
+private fun PaletteColorOf(spec: ColorMath.Spec): cc.moonlink.lienzo.data.PaletteColor =
+    cc.moonlink.lienzo.data.PaletteColor(name = "", hex = spec.hex)
 
 private fun parseInput(mode: Mode, input: String): ColorMath.Rgb? {
     val s = input.trim()
@@ -201,3 +220,40 @@ private fun parseInput(mode: Mode, input: String): ColorMath.Rgb? {
 
 private fun extractNumbers(s: String): List<Double> =
     Regex("-?\\d+(?:\\.\\d+)?").findAll(s).map { it.value.toDouble() }.toList()
+
+/** 判断输入源换算到 sRGB 时是否需要裁剪（超出 sRGB 色域） */
+private fun needsClipping(mode: Mode, input: String): Boolean {
+    val s = input.trim()
+    if (s.isBlank()) return false
+    return when (mode) {
+        Mode.LAB -> {
+            val n = extractNumbers(s)
+            if (n.size < 3) false
+            else ColorMath.xyzToRgbChecked(ColorMath.labToXyz(ColorMath.Lab(n[0], n[1], n[2]))).second
+        }
+        Mode.NCS -> {
+            val m = Regex("""S?\s*(\d{2})(\d{2})""", RegexOption.IGNORE_CASE).find(s) ?: return false
+            val sN = m.groupValues[1].toInt(); val cN = m.groupValues[2].toInt()
+            val v = 1.0 - sN / 100.0
+            if (v <= 0.005) cN > 0 else (cN / 100.0) / v > 1.0005
+        }
+        Mode.HSL -> {
+            val n = extractNumbers(s)
+            n.size >= 3 && (n[1] > 100.0 || n[2] > 100.0 || n[1] < 0.0 || n[2] < 0.0)
+        }
+        Mode.HSV -> {
+            val n = extractNumbers(s)
+            n.size >= 3 && (n[1] > 100.0 || n[2] > 100.0 || n[1] < 0.0 || n[2] < 0.0)
+        }
+        Mode.CMYK -> {
+            val n = extractNumbers(s)
+            n.size >= 4 && n.any { it < 0.0 || it > 100.0 }
+        }
+        Mode.RGB -> {
+            val parts = s.replace("#", "").split(Regex("[,\\s]+")).filter { it.isNotBlank() }
+            parts.size == 3 && parts.mapNotNull { it.toIntOrNull() }.any { it < 0 || it > 255 }
+        }
+        Mode.HEX -> false
+    }
+}
+

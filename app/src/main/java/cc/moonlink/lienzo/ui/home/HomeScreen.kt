@@ -1,4 +1,4 @@
-package com.lienzo.palette.ui.home
+package cc.moonlink.lienzo.ui.home
 
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -83,10 +83,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.lienzo.palette.data.ColorRepository
-import com.lienzo.palette.data.FormatText
-import com.lienzo.palette.data.PaletteColor
-import com.lienzo.palette.util.findActivity
+import cc.moonlink.lienzo.data.ColorRepository
+import cc.moonlink.lienzo.data.FormatText
+import cc.moonlink.lienzo.data.PaletteColor
+import cc.moonlink.lienzo.util.findActivity
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -112,7 +112,7 @@ fun HomeScreen(onAdd: () -> Unit, onOpenColor: (String) -> Unit) {
     var animSpeed by rememberSaveable { mutableFloatStateOf(prefs.getFloat("animSpeed", 1f)) }
     var refreshDialog by remember { mutableStateOf(false) }
     var highRefresh by rememberSaveable { mutableStateOf(prefs.getBoolean("highRefresh", true)) }
-    var refreshInfo by remember { mutableStateOf<com.lienzo.palette.util.RefreshRateCompat.DisplayInfo?>(null) }
+    var refreshInfo by remember { mutableStateOf<cc.moonlink.lienzo.util.RefreshRateCompat.DisplayInfo?>(null) }
     var lookDialog by remember { mutableStateOf(false) }
     // 列表条目是否用颜色本身作为背景（可选项，默认开启）
     var listColorFill by rememberSaveable { mutableStateOf(prefs.getBoolean("listColorFill", true)) }
@@ -184,7 +184,7 @@ fun HomeScreen(onAdd: () -> Unit, onOpenColor: (String) -> Unit) {
                             onClick = {
                                 menuOpen = false
                                 refreshInfo = ctx.findActivity()?.let {
-                                    com.lienzo.palette.util.RefreshRateCompat.info(it)
+                                    cc.moonlink.lienzo.util.RefreshRateCompat.info(it)
                                 }
                                 refreshDialog = true
                             }
@@ -413,7 +413,7 @@ fun HomeScreen(onAdd: () -> Unit, onOpenColor: (String) -> Unit) {
                         value = animSpeed,
                         onValueChange = {
                             animSpeed = it
-                            com.lienzo.palette.UiSettings.animSpeed = it
+                            cc.moonlink.lienzo.UiSettings.animSpeed = it
                             prefs.edit().putFloat("animSpeed", it).apply()
                         },
                         valueRange = 0.5f..2f
@@ -421,7 +421,7 @@ fun HomeScreen(onAdd: () -> Unit, onOpenColor: (String) -> Unit) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                         TextButton(onClick = {
                             animSpeed = 1f
-                            com.lienzo.palette.UiSettings.animSpeed = 1f
+                            cc.moonlink.lienzo.UiSettings.animSpeed = 1f
                             prefs.edit().putFloat("animSpeed", 1f).apply()
                         }) { Text("重置 1.0x") }
                     }
@@ -434,7 +434,7 @@ fun HomeScreen(onAdd: () -> Unit, onOpenColor: (String) -> Unit) {
     if (refreshDialog) {
         val info = refreshInfo
         var measuredFps by remember { mutableStateOf<Float?>(null) }
-        val meter = remember { com.lienzo.palette.util.FrameRateMeter() }
+        val meter = remember { cc.moonlink.lienzo.util.FrameRateMeter() }
         androidx.compose.runtime.DisposableEffect(Unit) {
             meter.start { measuredFps = it }
             onDispose { meter.stop() }
@@ -491,13 +491,13 @@ fun HomeScreen(onAdd: () -> Unit, onOpenColor: (String) -> Unit) {
                             checked = highRefresh,
                             onCheckedChange = { on ->
                                 highRefresh = on
-                                com.lienzo.palette.UiSettings.highRefresh = on
+                                cc.moonlink.lienzo.UiSettings.highRefresh = on
                                 prefs.edit().putBoolean("highRefresh", on).apply()
                                 val act = ctx.findActivity()
                                 if (act != null) {
-                                    if (on) com.lienzo.palette.util.RefreshRateCompat.apply(act, null)
-                                    else com.lienzo.palette.util.RefreshRateCompat.reset(act)
-                                    refreshInfo = com.lienzo.palette.util.RefreshRateCompat.info(act)
+                                    if (on) cc.moonlink.lienzo.util.RefreshRateCompat.apply(act, null)
+                                    else cc.moonlink.lienzo.util.RefreshRateCompat.reset(act)
+                                    refreshInfo = cc.moonlink.lienzo.util.RefreshRateCompat.info(act)
                                 }
                             }
                         )
@@ -516,8 +516,8 @@ fun HomeScreen(onAdd: () -> Unit, onOpenColor: (String) -> Unit) {
             confirmButton = {
                 TextButton(onClick = {
                     ctx.findActivity()?.let {
-                        com.lienzo.palette.util.RefreshRateCompat.apply(it, null)
-                        refreshInfo = com.lienzo.palette.util.RefreshRateCompat.info(it)
+                        cc.moonlink.lienzo.util.RefreshRateCompat.apply(it, null)
+                        refreshInfo = cc.moonlink.lienzo.util.RefreshRateCompat.info(it)
                     }
                 }) { Text("重新应用") }
             },
@@ -531,7 +531,7 @@ fun HomeScreen(onAdd: () -> Unit, onOpenColor: (String) -> Unit) {
             title = { Text("Lienzo") },
             text = {
                 Column {
-                    Text("调色盘 · 版本 build8", fontSize = 14.sp)
+                    Text("调色盘 · 版本 dev10", fontSize = 14.sp)
                     Spacer(Modifier.height(6.dp))
                     Text("发布者 / 开发者：github.com/Syerain", fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -598,7 +598,6 @@ private fun ColorCard(
             Column(Modifier.weight(1f)) {
                 Text(
                     color.name,
-                    fontFamily = FontFamily.Serif,
                     fontWeight = FontWeight.Medium,
                     fontSize = 17.sp,
                     color = fg,
@@ -633,8 +632,8 @@ internal fun parse(hex: String): Color =
     Color(android.graphics.Color.parseColor(hex))
 
 /** 在该色背景上最易读的文字色：黑或白中对比度更高者 */
-private fun readableOn(spec: com.lienzo.palette.data.ColorMath.Spec): Color {
-    val lum = com.lienzo.palette.data.ColorMath.relativeLuminance(spec.rgb)
+private fun readableOn(spec: cc.moonlink.lienzo.data.ColorMath.Spec): Color {
+    val lum = cc.moonlink.lienzo.data.ColorMath.relativeLuminance(spec.rgb)
     val whiteContrast = 1.05 / (lum + 0.05)
     val blackContrast = (lum + 0.05) / 0.05
     return if (whiteContrast >= blackContrast) Color.White else Color(0xFF111111)
@@ -686,7 +685,6 @@ private fun ColorTile(
             Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
                 Text(
                     color.name,
-                    fontFamily = FontFamily.Serif,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Medium,
                     color = nameColor,

@@ -1,4 +1,4 @@
-package com.lienzo.palette.data
+package cc.moonlink.lienzo.data
 
 import kotlin.math.abs
 import kotlin.math.floor
@@ -124,14 +124,40 @@ object ColorMath {
         )
     }
 
-    fun xyzToRgb(xyz: Xyz): Rgb {
+    fun xyzToRgb(xyz: Xyz): Rgb = xyzToRgbChecked(xyz).first
+
+    /**
+     * XYZ → sRGB，同时报告原始线性值是否超出 sRGB 色域（需要裁剪）。
+     * 用于 LAB / NCS 等输入时提示“已裁剪到最近的可显示色”。
+     */
+    fun xyzToRgbChecked(xyz: Xyz): Pair<Rgb, Boolean> {
         val x = xyz.x / 100; val y = xyz.y / 100; val z = xyz.z / 100
-        fun lin2(c: Double) = (if (c <= 0.0031308) 12.92 * c else 1.055 * c.pow(1 / 2.4) - 0.055)
-            .coerceIn(0.0, 1.0)
         val r = x * 3.2404542 + y * -1.5371385 + z * -0.4985314
         val g = x * -0.9692660 + y * 1.8760108 + z * 0.0415560
         val b = x * 0.0556434 + y * -0.2040259 + z * 1.0572252
-        return Rgb((lin2(r) * 255).roundToInt(), (lin2(g) * 255).roundToInt(), (lin2(b) * 255).roundToInt())
+        fun lin2(c: Double) = (if (c <= 0.0031308) 12.92 * c else 1.055 * c.pow(1 / 2.4) - 0.055)
+            .coerceIn(0.0, 1.0)
+        val out = listOf(r, g, b).any { it < -0.0005 || it > 1.0005 }
+        return Pair(
+            Rgb((lin2(r) * 255).roundToInt(), (lin2(g) * 255).roundToInt(), (lin2(b) * 255).roundToInt()),
+            out
+        )
+    }
+
+    /** CMYK 总墨量 TAC（常规印刷上限约 300%） */
+    fun cmykTotalInk(cmyk: Cmyk): Double = cmyk.c + cmyk.m + cmyk.y + cmyk.k
+
+    /** NCS 近似黑度 (1 - V) * 100；NCS 可表示上限约 90 */
+    fun ncsBlackness(rgb: Rgb): Double = 100.0 - rgbToHsv(rgb).v
+
+    /** 色度坐标是否落在 sRGB 三角形内 */
+    fun inSrgbGamut(xy: Xy): Boolean {
+        val (a, b, c) = srgbTriangle
+        fun sign(p1: Xy, p2: Xy, p3: Xy) = (p1.x - p3.x) * (p2.y - p3.y) - (p2.x - p3.x) * (p1.y - p3.y)
+        val d1 = sign(xy, a, b); val d2 = sign(xy, b, c); val d3 = sign(xy, c, a)
+        val neg = (d1 < 0) || (d2 < 0) || (d3 < 0)
+        val pos = (d1 > 0) || (d2 > 0) || (d3 > 0)
+        return !(neg && pos)
     }
 
     private val wx = 95.047; private val wy = 100.0; private val wz = 108.883

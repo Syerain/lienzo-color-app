@@ -6,15 +6,15 @@ plugins {
 }
 
 android {
-    namespace = "com.lienzo.palette"
+    namespace = "cc.moonlink.lienzo"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.lienzo.palette"
+        applicationId = "cc.moonlink.lienzo"
         minSdk = 26
         targetSdk = 34
-        versionCode = 8
-        versionName = "build8"
+        versionCode = 10
+        versionName = "dev10"
     }
 
     buildTypes {

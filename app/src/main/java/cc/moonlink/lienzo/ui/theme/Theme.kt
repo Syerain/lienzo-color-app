@@ -1,4 +1,4 @@
-package com.lienzo.palette.ui.theme
+package cc.moonlink.lienzo.ui.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme

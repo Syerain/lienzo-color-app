@@ -1,5 +1,22 @@
 # Release Notes
 
+## build9 — Typography reset & gamut hints
+
+### Sans-serif item names
+- Color names in the list and tile views are back to the system sans-serif face (serif styling is now reserved
+  for the splash wordmark only), keeping the dense rows cleaner.
+
+### Out-of-gamut indicators
+- Added a lightweight gamut check (`data/GamutCheck.kt`) that annotates a definition in **light, small type**
+  when the color falls outside the representable range of that space:
+  - **CMYK** — total ink coverage above the usual 300% print limit, or sRGB primaries that sit outside the
+    standard coated print gamut (conservative approximation).
+  - **NCS** — blackness beyond the approximate representable limit (S 90).
+  - **sRGB** — chromaticity outside the sRGB triangle.
+- When adding a color from a wide-gamut input (LAB, NCS, or out-of-range HSL/HSV/CMYK/RGB numbers), the preview
+  now warns that the value was clipped to the nearest displayable sRGB color; the note is stored with the color
+  and shown on its detail page.
+
 ## build8 — Icon & layout polish
 
 ### New app icon

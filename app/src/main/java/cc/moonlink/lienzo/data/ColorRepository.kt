@@ -1,4 +1,4 @@
-package com.lienzo.palette.data
+package cc.moonlink.lienzo.data
 
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
@@ -51,8 +51,8 @@ object ColorRepository {
         save(ctx)
     }
 
-    suspend fun add(ctx: Context, name: String, hex: String) {
-        val c = PaletteColor(name = name.ifBlank { hex }, hex = ColorMath.parseHex(hex)!!.toHex())
+    suspend fun add(ctx: Context, name: String, hex: String, note: String? = null) {
+        val c = PaletteColor(name = name.ifBlank { hex }, hex = ColorMath.parseHex(hex)!!.toHex(), note = note)
         commit(ctx, _colors.value + c)
     }
 

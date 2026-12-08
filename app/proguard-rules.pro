@@ -1,3 +1,3 @@
 -keepattributes *Annotation*
--keep class com.lienzo.palette.data.** { *; }
+-keep class cc.moonlink.lienzo.data.** { *; }
 -keepclassmembers class kotlinx.serialization.json.** { *** Companion; }

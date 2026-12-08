@@ -1,4 +1,4 @@
-package com.lienzo.palette.ui.detail
+package cc.moonlink.lienzo.ui.detail
 
 import android.widget.Toast
 import androidx.compose.foundation.Canvas
@@ -55,11 +55,11 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.lienzo.palette.data.ColorMath
-import com.lienzo.palette.data.ColorRepository
-import com.lienzo.palette.data.FormatDescriptions
-import com.lienzo.palette.data.FormatText
-import com.lienzo.palette.data.PaletteColor
+import cc.moonlink.lienzo.data.ColorMath
+import cc.moonlink.lienzo.data.ColorRepository
+import cc.moonlink.lienzo.data.FormatDescriptions
+import cc.moonlink.lienzo.data.FormatText
+import cc.moonlink.lienzo.data.PaletteColor
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -141,6 +141,15 @@ fun DetailScreen(colorId: String, onBack: () -> Unit) {
             }
 
             // 各色彩定义 + 复制按钮 + 标准简述
+            color.note?.let { n ->
+                Text(
+                    "◦ $n",
+                    fontSize = 10.sp,
+                    lineHeight = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                    modifier = Modifier.padding(horizontal = 2.dp)
+                )
+            }
             Card(
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
@@ -170,6 +179,16 @@ fun DetailScreen(colorId: String, onBack: () -> Unit) {
                                     lineHeight = 15.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
+                                // 超出该色彩空间时，用浅色小字标注
+                                cc.moonlink.lienzo.data.GamutCheck.noteFor(key, spec)?.let { note ->
+                                    Spacer(Modifier.height(2.dp))
+                                    Text(
+                                        "◦ $note",
+                                        fontSize = 10.sp,
+                                        lineHeight = 13.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+                                    )
+                                }
                             }
                             IconButton(onClick = { copy(key, value) }) {
                                 Icon(Icons.Default.ContentCopy, "复制 $key", Modifier.size(18.dp))

@@ -1,4 +1,4 @@
-package com.lienzo.palette
+package cc.moonlink.lienzo
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -37,13 +37,13 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.navigation.NavType
-import com.lienzo.palette.data.ColorRepository
-import com.lienzo.palette.ui.add.AddColorScreen
-import com.lienzo.palette.ui.detail.DetailScreen
-import com.lienzo.palette.ui.home.HomeScreen
-import com.lienzo.palette.ui.theme.LienzoTheme
-import com.lienzo.palette.ui.theme.RhineBlue
-import com.lienzo.palette.util.RefreshRateCompat
+import cc.moonlink.lienzo.data.ColorRepository
+import cc.moonlink.lienzo.ui.add.AddColorScreen
+import cc.moonlink.lienzo.ui.detail.DetailScreen
+import cc.moonlink.lienzo.ui.home.HomeScreen
+import cc.moonlink.lienzo.ui.theme.LienzoTheme
+import cc.moonlink.lienzo.ui.theme.RhineBlue
+import cc.moonlink.lienzo.util.RefreshRateCompat
 import kotlinx.coroutines.delay
 
 /** 全局 UI 设置：动画速率（0.5x–2x）与高刷新率锁定 */

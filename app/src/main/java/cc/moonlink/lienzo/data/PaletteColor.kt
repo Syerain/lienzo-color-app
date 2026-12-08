@@ -1,4 +1,4 @@
-package com.lienzo.palette.data
+package cc.moonlink.lienzo.data
 
 import kotlinx.serialization.Serializable
 import java.util.UUID
@@ -8,7 +8,9 @@ data class PaletteColor(
     val id: String = UUID.randomUUID().toString(),
     val name: String,
     val hex: String,          // #RRGGBB
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    /** 添加时的色域提示（如源值超出 sRGB 被裁剪），无则为 null */
+    val note: String? = null
 ) {
     val spec: ColorMath.Spec
         get() = ColorMath.specOf(ColorMath.parseHex(hex) ?: ColorMath.Rgb(0, 0, 0))
