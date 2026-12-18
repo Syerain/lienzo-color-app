@@ -13,3 +13,6 @@ app/build
 *.keystore
 *.jks
 icon-src/preview_*.png
+
+.kotlin/
+
