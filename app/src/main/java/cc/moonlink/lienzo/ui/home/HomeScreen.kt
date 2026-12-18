@@ -531,7 +531,7 @@ fun HomeScreen(onAdd: () -> Unit, onOpenColor: (String) -> Unit) {
             title = { Text("Lienzo") },
             text = {
                 Column {
-                    Text("调色盘 · 版本 dev10", fontSize = 14.sp)
+                    Text("调色盘 · 版本 dev11", fontSize = 14.sp)
                     Spacer(Modifier.height(6.dp))
                     Text("发布者 / 开发者：github.com/Syerain", fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)

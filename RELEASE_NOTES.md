@@ -1,5 +1,16 @@
 # Release Notes
 
+## dev11 — New Lienzo wordmark icon
+
+- App icon replaced with the Lienzo brand logo: a blue `L` monogram with the white `ienzo` wordmark on a pure
+  black ground.
+- Regenerated every adaptive-icon layer from `icon-src/logo-app-lienzo.png`: background is solid black,
+  foreground carries the brand mark at 66% of the 108dp canvas, and a white monochrome layer is provided for
+  Android 13+ themed icons.
+- Legacy square and round PNG icons were regenerated for all five density buckets.
+- Application ID and signing key are unchanged from dev10 (`cc.moonlink.lienzo`, debug keystore), so this build
+  installs as an in-place upgrade and keeps the saved palette.
+
 ## dev10 — New application ID and version scheme
 
 - Application ID and Kotlin namespace changed from `com.lienzo.palette` to **`cc.moonlink.lienzo`**; the whole

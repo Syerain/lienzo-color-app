@@ -13,8 +13,8 @@ android {
         applicationId = "cc.moonlink.lienzo"
         minSdk = 26
         targetSdk = 34
-        versionCode = 10
-        versionName = "dev10"
+        versionCode = 11
+        versionName = "dev11"
     }
 
     buildTypes {
