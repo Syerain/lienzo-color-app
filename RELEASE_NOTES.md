@@ -1,5 +1,16 @@
 # Release Notes
 
+## dev12 — Palette icon from `ic_lienzo.zip`
+
+- Replaced the launcher icon with the new design supplied in `ic_lienzo.zip`: a white artist's palette with
+  four paint wells on a blue gradient tile with a long shadow.
+- The rounded-square artwork is mapped to the central 72dp visible area of the adaptive icon so the palette
+  keeps its original proportions; the outer ring of the 108dp layer is filled by extending edge colours.
+- Provided a white palette silhouette as the monochrome layer for Android 13+ themed icons, plus legacy
+  square (`ic_lienzo.png` as shipped) and circular icons in all five density buckets.
+- Application ID and signing key are unchanged from dev11, so this is an in-place upgrade that keeps the saved
+  palette.
+
 ## dev11 — New Lienzo wordmark icon
 
 - App icon replaced with the Lienzo brand logo: a blue `L` monogram with the white `ienzo` wordmark on a pure

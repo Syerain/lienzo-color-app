@@ -13,8 +13,8 @@ android {
         applicationId = "cc.moonlink.lienzo"
         minSdk = 26
         targetSdk = 34
-        versionCode = 11
-        versionName = "dev11"
+        versionCode = 12
+        versionName = "dev12"
     }
 
     buildTypes {
@@ -54,3 +54,4 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     debugImplementation(libs.androidx.ui.tooling)
 }
+
